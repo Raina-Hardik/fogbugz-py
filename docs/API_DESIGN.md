@@ -32,15 +32,14 @@ client.people.search(name="John")
 from fogbugz_py import FogBugzClient
 
 async with FogBugzClient(
-    base_url="https://example.manuscript.com",
-    token="your-api-token"
+    base_url="https://example.manuscript.com", token="your-api-token"
 ) as client:
     # Search for cases
     cases = await client.cases.search("status:open assignedTo:me")
-    
+
     # Get specific case
     case = await client.cases.get(1234)
-    
+
     # List projects
     projects = await client.projects.list()
 ```
@@ -66,12 +65,13 @@ The **core package** (`fogbugz-py`) uses **pydantic** for response modeling:
 ```python
 from pydantic import BaseModel, Field, ConfigDict
 
+
 class Case(BaseModel):
     id: int = Field(alias="ixBug")
     title: str = Field(alias="sTitle")
     status: str = Field(alias="sStatus")
     assigned_to: str | None = Field(alias="sPersonAssignedTo", default=None)
-    
+
     model_config = ConfigDict(populate_by_name=True)
 ```
 
@@ -79,8 +79,8 @@ class Case(BaseModel):
 
 ```python
 case = await client.cases.get(1234)
-print(case.id)          # Typed attribute access
-print(case.title)       # IDE autocomplete works
+print(case.id)  # Typed attribute access
+print(case.title)  # IDE autocomplete works
 data = case.model_dump()  # Convert to dict
 ```
 
@@ -90,7 +90,7 @@ The **slim package** (`fogbugz-py-slim`) returns plain dictionaries:
 
 ```python
 case = await client.cases.get(1234)
-print(case["ixBug"])    # Raw API field names
+print(case["ixBug"])  # Raw API field names
 print(case["sTitle"])
 ```
 
@@ -161,13 +161,7 @@ All HTTP requests use **Tenacity** for retry logic.
 ```python
 from fogbugz_py import FogBugzClient, RetryConfig
 
-client = FogBugzClient(
-    token="...",
-    retry_config=RetryConfig(
-        max_attempts=5,
-        max_wait_seconds=60
-    )
-)
+client = FogBugzClient(token="...", retry_config=RetryConfig(max_attempts=5, max_wait_seconds=60))
 ```
 
 #### Per-Request Override

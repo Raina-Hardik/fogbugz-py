@@ -58,7 +58,7 @@ class FogBugzClient:
         from config files in the following order:
         1. ./.fogbugz/config.toml
         2. ./config.toml
-        3. ~/.fogbugz/config.toml
+        3. User config (platform config dir, e.g. ~/.config/fogbugz/config.toml)
         4. Environment variables
 
         Args:

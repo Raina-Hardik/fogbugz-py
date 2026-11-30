@@ -4,7 +4,7 @@ Configuration resolution follows a priority order:
 1. Explicit arguments (highest priority)
 2. Explicit config file path
 3. Project-local config (./.fogbugz/config.toml or ./config.toml)
-4. User config (~/.fogbugz/config.toml)
+4. User config (platform config dir, e.g. ~/.config/fogbugz/config.toml)
 5. Environment variables (lowest priority)
 
 Uses dependency injection pattern to avoid hard Pydantic dependency,
@@ -21,6 +21,8 @@ try:
     import tomllib
 except ImportError:
     import tomli as tomllib  # type: ignore
+
+from platformdirs import PlatformDirs
 
 from fogbugz_py.config.models import FogBugzConfig, HTTPConfig
 from fogbugz_py.exceptions import FogBugzConfigError
@@ -88,17 +90,53 @@ def _find_project_config() -> Path | None:
     return None
 
 
+APP_NAME = "fogbugz"
+CONFIG_FILENAME = "config.toml"
+
+
+def _dirs() -> PlatformDirs:
+    """Return platform-specific directories for the app.
+
+    ``appauthor=False`` avoids a redundant vendor folder on Windows;
+    ``multipath=True`` exposes every entry of $XDG_CONFIG_DIRS on Linux.
+    """
+    return PlatformDirs(APP_NAME, appauthor=False, multipath=True)
+
+
+def user_config_path() -> Path:
+    """Return the preferred user config file path for this platform.
+
+    - Linux: $XDG_CONFIG_HOME/fogbugz/config.toml (default ~/.config/fogbugz/config.toml)
+    - macOS: ~/Library/Application Support/fogbugz/config.toml
+    - Windows: %LOCALAPPDATA%\\fogbugz\\config.toml
+    """
+    return _dirs().user_config_path / CONFIG_FILENAME
+
+
+def _user_config_candidates() -> list[Path]:
+    """Return user-level config locations in priority order.
+
+    1. The per-user config path (see ``user_config_path``).
+    2. Site-wide config dirs (Linux: each $XDG_CONFIG_DIRS entry, default /etc/xdg).
+    """
+    site_dirs = _dirs().site_config_dir.split(os.pathsep)
+    return [
+        user_config_path(),
+        *(Path(d) / CONFIG_FILENAME for d in site_dirs if d),
+    ]
+
+
 def _find_user_config() -> Path | None:
     """Discover user-level config file.
 
-    Looks for ~/.fogbugz/config.toml
+    See ``_user_config_candidates`` for the search order.
 
     Returns:
         Path to found config file, or None if not found.
     """
-    user_config = _expand_path("~/.fogbugz/config.toml")
-    if user_config.exists():
-        return user_config
+    for candidate in _user_config_candidates():
+        if candidate.is_file():
+            return candidate
     return None
 
 
@@ -196,7 +234,7 @@ def _collect_config_sources(
 
     Follows priority order (lowest to highest):
     1. Environment variables
-    2. User config (~/.fogbugz/config.toml)
+    2. User config (platform config dir, e.g. ~/.config/fogbugz/config.toml)
     3. Project config (./.fogbugz/config.toml or ./config.toml)
     4. Explicit config file path
 
@@ -349,7 +387,7 @@ def load_config(
     1. Explicit arguments (highest priority)
     2. Explicit config file path
     3. Project-local config (./.fogbugz/config.toml or ./config.toml)
-    4. User config (~/.fogbugz/config.toml)
+    4. User config (platform config dir, e.g. ~/.config/fogbugz/config.toml)
     5. Environment variables (lowest priority)
 
     Args:

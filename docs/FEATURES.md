@@ -11,7 +11,7 @@ This document tracks the features and capabilities of the `fogbugz-py` client li
   1. Explicit arguments (highest priority)
   2. Explicit config file path
   3. Project-local config (`./.fogbugz/config.toml` or `./config.toml`)
-  4. User config (`~/.fogbugz/config.toml`)
+  4. User config (platform config dir via `platformdirs`, e.g. `~/.config/fogbugz/config.toml`)
   5. Environment variables (lowest priority)
 - **TOML file parsing** with environment variable expansion (`~` and `$VAR` syntax)
 - **Environment variable support** with `FOGBUGZ_*` prefix (e.g., `FOGBUGZ_BASE_URL`, `FOGBUGZ_TOKEN`)
@@ -181,30 +181,31 @@ This document tracks the features and capabilities of the `fogbugz-py` client li
 import asyncio
 from fogbugz_py import FogBugzClient
 
+
 async def main():
     # Initialize client with config
     async with FogBugzClient(
-        base_url="https://example.manuscript.com",
-        token="your-api-token"
+        base_url="https://example.manuscript.com", token="your-api-token"
     ) as client:
         # Search for cases
         cases = await client.cases.search("status:open assignedTo:me")
         for case in cases:
             print(f"#{case.id}: {case.title} ({case.status})")
-        
+
         # Get specific case
         case = await client.cases.get(1234)
         print(f"Case {case.id}: {case.title}")
-        
+
         # List all projects
         projects = await client.projects.list()
         for project in projects:
             print(f"Project: {project.name}")
-        
+
         # Search for people
         people = await client.people.search("John")
         for person in people:
             print(f"User: {person.name} ({person.email})")
+
 
 asyncio.run(main())
 ```

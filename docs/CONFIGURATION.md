@@ -7,13 +7,13 @@
 1. **CLI arguments** - Explicitly passed flags
 2. **Explicit config path** - `--config path/to/config.toml`
 3. **Project-local config** - `./config.toml` or `./.fogbugz/config.toml`
-4. **User config** - `~/.fogbugz/config.toml`
+4. **User config** - platform config dir (see table below), e.g. `~/.config/fogbugz/config.toml` on Linux
 5. **Environment variables** - `FOGBUGZ_*` prefixed
 
 ### Config Format: TOML Only
 
 ```toml
-# ~/.fogbugz/config.toml
+# ~/.config/fogbugz/config.toml
 
 [fogbugz]
 base_url = "https://example.manuscript.com"
@@ -31,7 +31,10 @@ timeout = 30
 
 | Location                      | Purpose                         |
 | ----------------------------- | ------------------------------- |
-| `~/.fogbugz/config.toml`      | User-level defaults             |
+| `$XDG_CONFIG_HOME/fogbugz/config.toml` (Linux, default `~/.config/fogbugz/config.toml`) | User-level defaults |
+| `~/Library/Application Support/fogbugz/config.toml` (macOS) | User-level defaults |
+| `%LOCALAPPDATA%\fogbugz\config.toml` (Windows) | User-level defaults |
+| `$XDG_CONFIG_DIRS/fogbugz/config.toml` (Linux, default `/etc/xdg/fogbugz/config.toml`) | System-wide defaults |
 | `./config.toml`               | Project-specific overrides      |
 | `./.fogbugz/config.toml`      | Project-specific (alternative)  |
 | Custom path via `--config`    | Explicit override               |
@@ -54,10 +57,7 @@ fogbugz --no-config search "status:open"
 ```python
 from fogbugz_py import FogBugzClient
 
-client = FogBugzClient(
-    base_url="https://example.manuscript.com",
-    token="your-api-token"
-)
+client = FogBugzClient(base_url="https://example.manuscript.com", token="your-api-token")
 ```
 
 Via config:
@@ -82,9 +82,7 @@ fogbugz --token "your-api-token" search "status:open"
 
 ```python
 client = FogBugzClient(
-    base_url="https://example.manuscript.com",
-    username="user@example.com",
-    password="your-password"
+    base_url="https://example.manuscript.com", username="user@example.com", password="your-password"
 )
 ```
 
@@ -145,7 +143,7 @@ fogbugz --profile production search "status:open"
 ### Example Error Messages
 
 ```
-ConfigError: Missing required field 'base_url' in config file: ~/.fogbugz/config.toml
+ConfigError: Missing required field 'base_url' in config file: ~/.config/fogbugz/config.toml
 
 AuthError: No authentication method provided. Use --token, config file, or FOGBUGZ_TOKEN env var.
 ```
@@ -157,7 +155,7 @@ AuthError: No authentication method provided. Use --token, config file, or FOGBU
 ### Recommended
 
 * Use **API tokens** instead of passwords
-* Store tokens in user config (`~/.fogbugz/config.toml`) with proper permissions
+* Store tokens in user config (`~/.config/fogbugz/config.toml`) with proper permissions
 * Use environment variables in CI/CD environments
 * Never commit tokens to version control
 
@@ -165,10 +163,11 @@ AuthError: No authentication method provided. Use --token, config file, or FOGBU
 
 ```bash
 # Linux/macOS
-chmod 600 ~/.fogbugz/config.toml
+chmod 600 ~/.config/fogbugz/config.toml            # Linux
+chmod 600 ~/Library/Application\ Support/fogbugz/config.toml  # macOS
 
 # Windows (via PowerShell)
-icacls "$env:USERPROFILE\.fogbugz\config.toml" /inheritance:r /grant:r "$env:USERNAME:R"
+icacls "$env:LOCALAPPDATA\fogbugz\config.toml" /inheritance:r /grant:r "$env:USERNAME:R"
 ```
 
 ### .gitignore Recommendations
@@ -189,17 +188,11 @@ config.toml
 from fogbugz_py import FogBugzClient
 
 # Minimal
-client = FogBugzClient(
-    base_url="https://example.manuscript.com",
-    token="your-token"
-)
+client = FogBugzClient(base_url="https://example.manuscript.com", token="your-token")
 
 # With custom settings
 client = FogBugzClient(
-    base_url="https://example.manuscript.com",
-    token="your-token",
-    timeout=60,
-    max_retries=5
+    base_url="https://example.manuscript.com", token="your-token", timeout=60, max_retries=5
 )
 ```
 

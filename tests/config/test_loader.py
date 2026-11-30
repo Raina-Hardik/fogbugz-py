@@ -10,6 +10,7 @@ Tests the configuration system's ability to:
 from __future__ import annotations
 
 import os
+import sys
 import tempfile
 from pathlib import Path
 from unittest import mock
@@ -278,3 +279,72 @@ token = "file-token"
         assert config.http.timeout == 90
         assert config.http.max_retries == 10
         assert config.http.max_wait_seconds == 180
+
+
+class TestUserConfigDiscovery:
+    """User config discovery uses platformdirs (XDG on Linux)."""
+
+    @pytest.fixture
+    def home(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+        home = tmp_path / "home"
+        home.mkdir()
+        monkeypatch.setenv("HOME", str(home))
+        monkeypatch.delenv("XDG_CONFIG_HOME", raising=False)
+        monkeypatch.setenv("XDG_CONFIG_DIRS", str(tmp_path / "etc-xdg"))
+        return home
+
+    @staticmethod
+    def _write(path: Path) -> Path:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("[fogbugz]\n")
+        return path
+
+    def test_user_config_path_uses_platformdirs(self) -> None:
+        from platformdirs import user_config_path as pd_user_config_path
+
+        from fogbugz_py.config.loader import user_config_path
+
+        expected = pd_user_config_path("fogbugz", appauthor=False) / "config.toml"
+        assert user_config_path() == expected
+
+    def test_none_found(self, home: Path) -> None:
+        from fogbugz_py.config.loader import _find_user_config
+
+        assert _find_user_config() is None
+
+    @pytest.mark.skipif(sys.platform != "linux", reason="XDG paths are Linux-only")
+    def test_default_xdg_location(self, home: Path) -> None:
+        from fogbugz_py.config.loader import _find_user_config
+
+        expected = self._write(home / ".config" / "fogbugz" / "config.toml")
+        assert _find_user_config() == expected
+
+    @pytest.mark.skipif(sys.platform != "linux", reason="XDG paths are Linux-only")
+    def test_respects_xdg_config_home(
+        self, home: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        from fogbugz_py.config.loader import _find_user_config
+
+        xdg = tmp_path / "xdg"
+        monkeypatch.setenv("XDG_CONFIG_HOME", str(xdg))
+        expected = self._write(xdg / "fogbugz" / "config.toml")
+        assert _find_user_config() == expected
+
+    @pytest.mark.skipif(sys.platform != "linux", reason="XDG paths are Linux-only")
+    def test_user_config_wins_over_site_config(self, home: Path, tmp_path: Path) -> None:
+        from fogbugz_py.config.loader import _find_user_config
+
+        self._write(tmp_path / "etc-xdg" / "fogbugz" / "config.toml")
+        expected = self._write(home / ".config" / "fogbugz" / "config.toml")
+        assert _find_user_config() == expected
+
+    @pytest.mark.skipif(sys.platform != "linux", reason="XDG paths are Linux-only")
+    def test_searches_all_xdg_config_dirs(
+        self, home: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        from fogbugz_py.config.loader import _find_user_config
+
+        first, second = tmp_path / "a", tmp_path / "b"
+        monkeypatch.setenv("XDG_CONFIG_DIRS", f"{first}{os.pathsep}{second}")
+        expected = self._write(second / "fogbugz" / "config.toml")
+        assert _find_user_config() == expected

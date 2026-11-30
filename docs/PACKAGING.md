@@ -103,6 +103,7 @@ Single codebase with conditional pydantic usage:
 # src/fogbugz_py/responses.py
 try:
     from pydantic import BaseModel
+
     PYDANTIC_AVAILABLE = True
 except ImportError:
     PYDANTIC_AVAILABLE = False
@@ -210,6 +211,7 @@ Access at runtime:
 
 ```python
 from fogbugz_py import __version__
+
 print(__version__)  # "0.1.0"
 ```
 

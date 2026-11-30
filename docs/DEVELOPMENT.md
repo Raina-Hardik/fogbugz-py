@@ -41,6 +41,7 @@ import respx
 from httpx import Response
 from fogbugz_py import FogBugzClient
 
+
 @pytest.mark.asyncio
 @respx.mock
 async def test_get_case():
@@ -48,21 +49,12 @@ async def test_get_case():
     respx.get("https://example.manuscript.com/f/api/0/jsonapi").mock(
         return_value=Response(
             200,
-            json={
-                "data": {
-                    "case": {
-                        "ixBug": 1234,
-                        "sTitle": "Test Case",
-                        "sStatus": "Active"
-                    }
-                }
-            }
+            json={"data": {"case": {"ixBug": 1234, "sTitle": "Test Case", "sStatus": "Active"}}},
         )
     )
-    
+
     async with FogBugzClient(
-        base_url="https://example.manuscript.com",
-        token="test-token"
+        base_url="https://example.manuscript.com", token="test-token"
     ) as client:
         case = await client.cases.get(1234)
         assert case.id == 1234
@@ -205,32 +197,27 @@ logger.info("request_started", url=url, method="GET")
 ### Docstring Style
 
 ```python
-async def search(
-    self,
-    query: str,
-    *,
-    max_results: int | None = None
-) -> list[Case]:
+async def search(self, query: str, *, max_results: int | None = None) -> list[Case]:
     """Search for cases matching a query.
-    
+
     Args:
         query: FogBugz search query string.
             Examples: "status:open", "assignedTo:me"
         max_results: Maximum number of results to return.
             Defaults to FogBugz API default (usually 100).
-    
+
     Returns:
         List of Case objects matching the query.
-    
+
     Raises:
         FogBugzAuthError: If authentication fails.
         FogBugzHTTPError: If API request fails.
-    
+
     Example:
         >>> cases = await client.cases.search("status:open")
         >>> for case in cases:
         ...     print(case.id, case.title)
-    
+
     See Also:
         FogBugz search syntax: https://api.manuscript.com/
     """
@@ -272,11 +259,12 @@ from rich.table import Table
 app = typer.Typer()
 console = Console()
 
+
 @app.command()
 def search(
     query: str,
     token: str = typer.Option(..., envvar="FOGBUGZ_TOKEN"),
-    base_url: str = typer.Option(..., envvar="FOGBUGZ_BASE_URL")
+    base_url: str = typer.Option(..., envvar="FOGBUGZ_BASE_URL"),
 ):
     """Search for cases."""
     # Implementation
@@ -284,9 +272,9 @@ def search(
     table.add_column("ID")
     table.add_column("Title")
     table.add_column("Status")
-    
+
     # ... populate table
-    
+
     console.print(table)
 ```
 

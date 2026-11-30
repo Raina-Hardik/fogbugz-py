@@ -55,19 +55,20 @@ pip install fogbugz-py[logging,typer]
 import asyncio
 from fogbugz_py import FogBugzClient
 
+
 async def main():
     async with FogBugzClient(
-        base_url="https://example.manuscript.com",
-        token="your-api-token"
+        base_url="https://example.manuscript.com", token="your-api-token"
     ) as client:
         # Search for cases
         cases = await client.cases.search("status:open assignedTo:me")
         for case in cases:
             print(f"#{case.id}: {case.title}")
-        
+
         # Get specific case
         case = await client.cases.get(1234)
         print(f"Status: {case.status}")
+
 
 asyncio.run(main())
 ```
@@ -83,12 +84,20 @@ Configuration is resolved in this order (highest to lowest):
 1. CLI arguments
 2. Explicit config file path
 3. Project config (`./.fogbugz/config.toml`)
-4. User config (`~/.fogbugz/config.toml`)
+4. User config (platform config dir, e.g. `~/.config/fogbugz/config.toml` on Linux)
 5. Environment variables
 
 ### Config File
 
-Create `~/.fogbugz/config.toml`:
+Create the user config file in your platform's config directory:
+
+| OS      | Path                                                                 |
+| ------- | -------------------------------------------------------------------- |
+| Linux   | `$XDG_CONFIG_HOME/fogbugz/config.toml` (default `~/.config/fogbugz/config.toml`) |
+| macOS   | `~/Library/Application Support/fogbugz/config.toml`                  |
+| Windows | `%LOCALAPPDATA%\fogbugz\config.toml`                                   |
+
+For example, on Linux `~/.config/fogbugz/config.toml`:
 
 ```toml
 [fogbugz]
@@ -118,9 +127,7 @@ export FOGBUGZ_TOKEN="your-api-token"
 cases = await client.cases.search("status:open")
 
 # Complex query
-cases = await client.cases.search(
-    "status:active assignedTo:me priority:1,2,3"
-)
+cases = await client.cases.search("status:active assignedTo:me priority:1,2,3")
 
 # Access case properties
 for case in cases:
@@ -165,10 +172,7 @@ from fogbugz_py import FogBugzClient, RetryConfig
 client = FogBugzClient(
     base_url="https://example.manuscript.com",
     token="your-token",
-    retry_config=RetryConfig(
-        max_attempts=5,
-        max_wait_seconds=60
-    )
+    retry_config=RetryConfig(max_attempts=5, max_wait_seconds=60),
 )
 
 # Disable retries for specific request
